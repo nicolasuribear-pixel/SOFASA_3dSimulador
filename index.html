@@ -616,16 +616,16 @@ function bld(L,opt){
   for(let i=0;i<nV;i++){const b=bidV[i],y=pp.getY(i);if(y<ymin[b])ymin[b]=y;if(y>ymax[b])ymax[b]=y;}
   const ix=g0.index.array,nT=ix.length/3,fb=new Uint16Array(nT),fp=new Uint8Array(nT);
   for(let t=0;t<nT;t++){fb[t]=bidV[ix[3*t]];fp[t]=partV[ix[3*t]];}
-  if(L.col){const cc=get(L.col,Uint8Array),f=new Float32Array(cc.length);for(let i=0;i<cc.length;i++)f[i]=cc[i]/255;g0.setAttribute("color",new THREE.BufferAttribute(f,3));}
+  if(L.col){const cc=get(L.col,Uint8Array),f=new Float32Array(cc.length);for(let i=0;i<cc.length;i++)f[i]=cc[i]/255;g0.setAttribute("color",new THREE.BufferAttribute(f,3));}if(L.dk){const d=get(L.dk,Uint8Array),f=new Float32Array(d.length);for(let i=0;i<d.length;i++)f[i]=d[i];g0.setAttribute("dk",new THREE.BufferAttribute(f,1));}
   const g=g0.toNonIndexed(),P=g.attributes.position.array,C=new Float32Array(P.length),CB=L.col?g.attributes.color.array:null;
-  const roof=col(opt.roof),wall=col(opt.wall),c=new THREE.Color(),CH=opt.hl?new Float32Array(P.length):null,hR=opt.hl?col(opt.hl.roof):null,hW=opt.hl?col(opt.hl.wall):null,hG=opt.hl?col(opt.hl.glass):null;
+  const roof=col(opt.roof),wall=col(opt.wall),c=new THREE.Color(),CH=opt.hl?new Float32Array(P.length):null,hR=opt.hl?col(opt.hl.roof):null,hW=opt.hl?col(opt.hl.wall):null,hG=opt.hl?col(opt.hl.glass):null,DK=g.attributes.dk?g.attributes.dk.array:null,dR=opt.hl&&opt.hl.dark?col(opt.hl.dark.roof):null,dW=opt.hl&&opt.hl.dark?col(opt.hl.dark.wall):null,dG=opt.hl&&opt.hl.dark?col(opt.hl.dark.glass):null;
   for(let t=0;t<nT;t++){
     const o=9*t,ux=P[o+3]-P[o],uy=P[o+4]-P[o+1],uz=P[o+5]-P[o+2],vx=P[o+6]-P[o],vy=P[o+7]-P[o+1],vz=P[o+8]-P[o+2];
     const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,up=Math.abs(ny)/(Math.hypot(nx,ny,nz)+1e-9)>0.7,f=PF[fp[t]],b=fb[t],h=Math.max(1e-3,ymax[b]-ymin[b]);
     for(let k=0;k<3;k++){
       const y=P[o+3*k+1];if(CB)c.setRGB(CB[o+3*k],CB[o+3*k+1],CB[o+3*k+2]).convertSRGBToLinear();else c.copy(up?roof:wall);c.multiplyScalar(f*(up?1:0.68+0.32*Math.min(1,Math.max(0,(y-ymin[b])/h))));
       C[o+3*k]=c.r;C[o+3*k+1]=c.g;C[o+3*k+2]=c.b;
-      if(CH){const gl=CB&&Math.abs(CB[o+3*k]-0.365)<0.04&&Math.abs(CB[o+3*k+2]-0.51)<0.04;c.copy(up?hR:gl?hG:hW).multiplyScalar(up?1:gl?1:0.72+0.28*Math.min(1,Math.max(0,(y-ymin[b])/h)));CH[o+3*k]=c.r;CH[o+3*k+1]=c.g;CH[o+3*k+2]=c.b;}}
+      if(CH){const gl=CB&&Math.abs(CB[o+3*k]-0.365)<0.04&&Math.abs(CB[o+3*k+2]-0.51)<0.04,dk=DK&&DK[o/3+k]>0.5;c.copy(dk?(up?dR:gl?dG:dW):(up?hR:gl?hG:hW)).multiplyScalar(up?1:gl?1:0.72+0.28*Math.min(1,Math.max(0,(y-ymin[b])/h)));CH[o+3*k]=c.r;CH[o+3*k+1]=c.g;CH[o+3*k+2]=c.b;}}
   }
   g.setAttribute("color",new THREE.BufferAttribute(CH||C,3));
   const m=shadowed(new THREE.Mesh(g,std(0xffffff,{vertexColors:true,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1})),true,true);
@@ -634,7 +634,7 @@ function bld(L,opt){
   m.userData.fb=fb;m.userData.bld=true;m.userData.layer=opt.layer;if(CH){m.userData.cReal=C;m.userData.cHl=CH;m.userData.edgeHl=opt.edge;m.userData.edgeReal=opt.edgeReal;}return m;}
 // SOFASA resaltada por contraste (como en los otros gemelos): volúmenes en azul, entorno en gris neutro.
 // El botón «Colores reales» muestra los materiales observados (ladrillo, cubiertas grises y blancas).
-const me=bld(meta.layers.sofasa,{layer:"sofasa",roof:0x8d9093,wall:0xa45a3c,edge:[0x8c7c00,.75],edgeReal:[0x3b2a22,.55],hl:{roof:0xfbf3b4,wall:0xecd94a,glass:0xa39300}});
+const me=bld(meta.layers.sofasa,{layer:"sofasa",roof:0x8d9093,wall:0xa45a3c,edge:[0x8c7c00,.75],edgeReal:[0x3b2a22,.55],hl:{roof:0xfbf3b4,wall:0xecd94a,glass:0xa39300,dark:{roof:0xe8d256,wall:0xc9ae12,glass:0x7a6c00}}});
 const mo=bld(meta.layers.others,{layer:"others",roof:0xcfd1ca,wall:0xb9bbb4,edge:[0x6f8f3a,.6]});
 add("sofasa","Planta Renault-Sofasa","#ecd94a",me,meta.stats.sofasa+" vol.");
 add("others","Otros edificios del entorno","#dcd9d2",mo,meta.stats.others+" edif.");
